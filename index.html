@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NYC Matchbook Quiz</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-vintage">
+
+  <!-- Style Picker -->
+  <div id="style-bar">
+    <span>Style:</span>
+    <button class="style-btn active" data-theme="theme-vintage">Vintage</button>
+    <button class="style-btn" data-theme="theme-modern">Modern</button>
+    <button class="style-btn" data-theme="theme-neon">Neon</button>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="screen-start" class="screen active">
+    <div class="card start-card">
+      <div class="matchbook-icon">🔥</div>
+      <h1>NYC Matchbook Quiz</h1>
+      <p class="subtitle">Can you name the restaurant from its matchbook?</p>
+      <p class="meta">10 rounds · 184 matchbooks</p>
+      <button id="btn-start" class="btn-primary">Strike a Match</button>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="screen-game" class="screen">
+    <div class="hud">
+      <div class="hud-score">Score: <span id="score">0</span></div>
+      <div class="hud-round">Round <span id="round-num">1</span> of 10</div>
+      <div class="progress-bar"><div id="progress-fill"></div></div>
+    </div>
+
+    <div class="game-area">
+      <div class="matchbook-wrap">
+        <img id="matchbook-img" src="" alt="Matchbook" />
+      </div>
+      <div id="choices" class="choices"></div>
+      <div id="feedback" class="feedback hidden"></div>
+      <button id="btn-next" class="btn-primary hidden">Next Round →</button>
+    </div>
+  </div>
+
+  <!-- End Screen -->
+  <div id="screen-end" class="screen">
+    <div class="card end-card">
+      <div class="birthday-banner">🎂 Happy Birthday Leslie! 🎂</div>
+      <h2>Quiz Complete!</h2>
+      <div class="final-score-wrap">
+        <div class="final-score"><span id="final-score">0</span><span class="out-of">/10</span></div>
+        <div id="final-grade" class="final-grade"></div>
+      </div>
+      <div id="round-recap" class="round-recap"></div>
+      <button id="btn-restart" class="btn-primary">Play Again</button>
+    </div>
+  </div>
+
+  <script src="restaurants.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
