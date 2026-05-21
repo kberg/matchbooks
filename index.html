@@ -13,7 +13,7 @@
     <span>Style:</span>
     <button class="style-btn active" data-theme="theme-vintage">Vintage</button>
     <button class="style-btn" data-theme="theme-modern">Modern</button>
-    <button class="style-btn" data-theme="theme-neon">Neon</button>
+    <button class="style-btn" data-theme="theme-deco">Deco</button>
   </div>
 
   <!-- Start Screen -->
@@ -22,7 +22,10 @@
       <div class="matchbook-icon">🔥</div>
       <h1>NYC Matchbook Quiz</h1>
       <p class="subtitle">Can you name the restaurant from its matchbook?</p>
-      <p class="meta">10 rounds · 6 choices · 184 matchbooks</p>
+      <div class="instructions">
+        <p>Guess the restaurant from its matchbook. Answer fast — hints appear every 3 seconds but points drop.</p>
+      </div>
+      <p class="meta">10 rounds · 6 choices · up to 100 pts</p>
       <button id="btn-start" class="btn-primary">Strike a Match</button>
     </div>
   </div>
@@ -41,6 +44,12 @@
           <img id="matchbook-img" src="" alt="Matchbook" />
         </div>
       </div>
+
+      <div class="timer-section">
+        <div id="timer-bar" class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
+        <div class="timer-meta"><span id="timer-secs">15</span>s &nbsp;·&nbsp; <span id="timer-pts">10</span> pts available</div>
+      </div>
+
       <div id="choices" class="choices"></div>
       <div id="feedback" class="feedback hidden"></div>
       <button id="btn-next" class="btn-primary hidden">Next Round →</button>
@@ -53,7 +62,7 @@
       <div class="birthday-banner">🎂 Happy Birthday Leslie! 🎂</div>
       <h2>Quiz Complete!</h2>
       <div class="final-score-wrap">
-        <div class="final-score"><span id="final-score">0</span><span class="out-of">/10</span></div>
+        <div class="final-score"><span id="final-score">0</span><span class="out-of">/100</span></div>
         <div id="final-grade" class="final-grade"></div>
       </div>
       <div id="round-recap" class="round-recap"></div>
