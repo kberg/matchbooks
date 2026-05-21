@@ -1,6 +1,6 @@
 (() => {
   const ROUNDS = 10;
-  const CHOICES = 4;
+  const CHOICES = 6;
 
   const grades = [
     [10, "Perfect! You know your matchbooks! 🏆"],
@@ -18,6 +18,7 @@
   const roundEl    = $("round-num");
   const progressEl = $("progress-fill");
   const imgEl      = $("matchbook-img");
+  const frameEl    = $("img-frame");
   const choicesEl  = $("choices");
   const feedbackEl = $("feedback");
   const nextBtn    = $("btn-next");
@@ -42,10 +43,17 @@
   nextBtn.addEventListener("click", nextRound);
 
   function startGame() {
+    const seen = new Set();
+    const unique = shuffle([...RESTAURANTS]).filter(r => {
+      const base = baseName(r.name);
+      if (seen.has(base)) return false;
+      seen.add(base);
+      return true;
+    });
     state = {
       round: 0,
       score: 0,
-      deck: shuffle([...RESTAURANTS]).slice(0, ROUNDS),
+      deck: unique.slice(0, ROUNDS),
       results: [],
     };
     show("game");
@@ -67,6 +75,17 @@
     imgEl.src = "";
     imgEl.src = correct.image;
 
+    frameEl.querySelectorAll(".name-mask").forEach(el => el.remove());
+    (NAME_MASKS[correct.image] || []).forEach(m => {
+      const div = document.createElement("div");
+      div.className = "name-mask";
+      div.style.left   = m.x + "%";
+      div.style.top    = m.y + "%";
+      div.style.width  = m.w + "%";
+      div.style.height = m.h + "%";
+      frameEl.appendChild(div);
+    });
+
     feedbackEl.className = "feedback hidden";
     nextBtn.classList.add("hidden");
 
@@ -74,18 +93,19 @@
     choices.forEach(r => {
       const btn = document.createElement("button");
       btn.className  = "choice-btn";
-      btn.textContent = r.name;
+      btn.textContent = baseName(r.name);
       btn.addEventListener("click", () => handleAnswer(btn, r, correct, choices));
       choicesEl.appendChild(btn);
     });
   }
 
   function handleAnswer(clickedBtn, chosen, correct, allChoices) {
-    const hit = chosen.name === correct.name;
+    frameEl.querySelectorAll(".name-mask").forEach(el => el.remove());
+    const hit = baseName(chosen.name) === baseName(correct.name);
 
     document.querySelectorAll(".choice-btn").forEach(b => {
       b.disabled = true;
-      if (b.textContent === correct.name) b.classList.add("correct");
+      if (b.textContent === baseName(correct.name)) b.classList.add("correct");
     });
 
     if (hit) {
@@ -94,7 +114,7 @@
       feedbackEl.className    = "feedback correct-msg";
     } else {
       clickedBtn.classList.add("wrong");
-      feedbackEl.textContent  = `Not quite — that's ${correct.name}`;
+      feedbackEl.textContent  = `Not quite — that's ${baseName(correct.name)}`;
       feedbackEl.className    = "feedback wrong-msg";
     }
 
@@ -140,9 +160,19 @@
   }
 
   function pickDecoys(correct, n) {
-    const pool = RESTAURANTS.filter(r => r.name !== correct.name);
-    return shuffle(pool).slice(0, n);
+    const correctBase = baseName(correct.name);
+    const seen = new Set([correctBase]);
+    const pool = shuffle(RESTAURANTS.filter(r => baseName(r.name) !== correctBase));
+    const decoys = [];
+    for (const r of pool) {
+      const base = baseName(r.name);
+      if (!seen.has(base)) { seen.add(base); decoys.push(r); }
+      if (decoys.length === n) break;
+    }
+    return decoys;
   }
 
   function randomFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function baseName(name) { return name.replace(/\s+#\d+$/, ""); }
 })();

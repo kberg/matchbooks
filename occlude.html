@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Matchbook Occlude Tool</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      background: #111122;
+      color: #dde;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    h1 { font-size: 1.2rem; margin-bottom: 12px; color: #aab; }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 5px 13px;
+      cursor: pointer;
+      border: 1px solid #445;
+      background: #222244;
+      color: #dde;
+      border-radius: 4px;
+      font-size: 0.87rem;
+    }
+    button:hover { background: #333366; }
+    button.primary { background: #2a006a; border-color: #7755ff; color: #ccbbff; }
+    button.primary:hover { background: #3a0088; }
+    button.danger { background: #550011; border-color: #ff3355; color: #ffaacc; }
+    button.danger:hover { background: #770022; }
+
+    .meta { display: flex; gap: 16px; align-items: center; margin-bottom: 6px; font-size: 0.84rem; color: #889; flex-wrap: wrap; }
+    .filename { font-family: monospace; color: #99aacc; }
+    .status { color: #66ffaa; min-height: 1.1em; }
+    .done-count { color: #aaa; }
+
+    .hint { font-size: 0.78rem; color: #556; margin-bottom: 8px; }
+
+    /* Image area */
+    .image-area {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .image-wrap {
+      position: relative;
+      display: inline-block;
+      cursor: crosshair;
+      user-select: none;
+      max-width: 640px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    #img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid #334;
+      border-radius: 4px;
+    }
+
+    .selection {
+      position: absolute;
+      border: 2px solid #ff3355;
+      background: rgba(255, 51, 85, 0.2);
+      pointer-events: none;
+    }
+
+    .mask-overlay {
+      position: absolute;
+      background: rgba(10, 0, 40, 0.82);
+      border: 2px dashed #7755ff;
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #7755ff;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .mask-overlay:hover {
+      background: rgba(80, 0, 0, 0.82);
+      border-color: #ff3355;
+      color: #ff3355;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      flex: 1;
+      min-width: 200px;
+    }
+    .sidebar h3 { font-size: 0.9rem; color: #aab; margin-bottom: 6px; }
+    textarea {
+      width: 100%;
+      height: 300px;
+      font-family: monospace;
+      font-size: 0.72rem;
+      background: #070715;
+      color: #66ffaa;
+      border: 1px solid #334;
+      padding: 8px;
+      border-radius: 4px;
+      resize: vertical;
+    }
+    .sidebar-note { font-size: 0.75rem; color: #667; margin-top: 6px; }
+
+    /* Jump-to-next indicator */
+    .jump-btn { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <h1>Matchbook Occlude Tool</h1>
+
+  <div class="toolbar">
+    <button id="btn-prev">← Prev</button>
+    <button id="btn-next">Next →</button>
+    <button id="btn-jump" class="jump-btn">Skip to next unmasked →</button>
+    <button id="btn-clear" class="danger">Clear mask</button>
+    <button id="btn-clear-all" class="danger">Clear ALL</button>
+    <button id="btn-export" class="primary">Copy JSON</button>
+  </div>
+
+  <div class="meta">
+    <span id="counter" class="done-count">1 / 184</span>
+    <span id="restaurant-name" style="font-size:1.1rem;font-weight:bold;color:#eef;"></span>
+    <span class="filename" id="filename"></span>
+    <span class="done-count" id="done-count"></span>
+    <span class="status" id="status">Drag to mark the name region</span>
+  </div>
+
+  <div class="hint">← → arrow keys to navigate · Drag to add a region · Click a region to remove it · Backspace = clear all</div>
+
+  <div class="image-area">
+    <div id="image-wrap" class="image-wrap">
+      <img id="img" alt="matchbook" />
+      <div id="selection" class="selection" style="display:none"></div>
+    </div>
+
+    <div class="sidebar">
+      <h3>Saved masks JSON</h3>
+      <textarea id="output" readonly></textarea>
+      <div class="sidebar-note">Persisted in localStorage. Click "Copy JSON" to export.</div>
+    </div>
+  </div>
+
+  <script src="restaurants.js"></script>
+  <script>
+    const images = RESTAURANTS.map(r => r.image);
+    const STORAGE_KEY = 'matchbook-masks-v1';
+
+    let masks = {};
+    try { masks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) {}
+
+    let current = 0;
+    let isDragging = false;
+    let startX = 0, startY = 0;
+
+    const imgEl      = document.getElementById('img');
+    const wrapEl     = document.getElementById('image-wrap');
+    const selEl      = document.getElementById('selection');
+    const counterEl  = document.getElementById('counter');
+    const filenameEl = document.getElementById('filename');
+    const nameEl     = document.getElementById('restaurant-name');
+    const statusEl   = document.getElementById('status');
+    const doneEl     = document.getElementById('done-count');
+    const outputEl   = document.getElementById('output');
+
+    function load(idx) {
+      current = ((idx % images.length) + images.length) % images.length;
+      const key = images[current];
+      filenameEl.textContent = key;
+      nameEl.textContent     = RESTAURANTS[current].name;
+      counterEl.textContent  = `${current + 1} / ${images.length}`;
+      imgEl.src = key;
+      selEl.style.display = 'none';
+      refresh();
+    }
+
+    function refresh() {
+      const key  = images[current];
+      const done = Object.keys(masks).length;
+      doneEl.textContent = `${done} / ${images.length} masked`;
+
+      // Remove old overlays
+      wrapEl.querySelectorAll('.mask-overlay').forEach(el => el.remove());
+
+      const regions = masks[key] || [];
+      regions.forEach((m, i) => {
+        const div = document.createElement('div');
+        div.className = 'mask-overlay';
+        div.title = 'Click to remove';
+        div.textContent = '✕';
+        div.style.left   = m.x + '%';
+        div.style.top    = m.y + '%';
+        div.style.width  = m.w + '%';
+        div.style.height = m.h + '%';
+        div.addEventListener('click', () => {
+          masks[key].splice(i, 1);
+          if (masks[key].length === 0) delete masks[key];
+          save();
+          refresh();
+        });
+        wrapEl.appendChild(div);
+      });
+
+      statusEl.textContent = regions.length
+        ? `${regions.length} region(s) — drag to add more · click region to remove`
+        : 'Drag to mark a name region';
+      outputEl.value = JSON.stringify(masks, null, 2);
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(masks));
+    }
+
+    // ── Drag ──────────────────────────────────────────────
+    wrapEl.addEventListener('mousedown', e => {
+      if (e.button !== 0 || e.target.classList.contains('mask-overlay')) return;
+      const rect = imgEl.getBoundingClientRect();
+      startX = clamp(e.clientX - rect.left, 0, rect.width);
+      startY = clamp(e.clientY - rect.top,  0, rect.height);
+      isDragging = true;
+      selEl.style.cssText = `display:block; left:${startX}px; top:${startY}px; width:0; height:0;`;
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      const rect = imgEl.getBoundingClientRect();
+      const x = clamp(e.clientX - rect.left, 0, rect.width);
+      const y = clamp(e.clientY - rect.top,  0, rect.height);
+      const l = Math.min(x, startX), t = Math.min(y, startY);
+      selEl.style.left   = l + 'px';
+      selEl.style.top    = t + 'px';
+      selEl.style.width  = Math.abs(x - startX) + 'px';
+      selEl.style.height = Math.abs(y - startY) + 'px';
+    });
+
+    document.addEventListener('mouseup', e => {
+      if (!isDragging) return;
+      isDragging = false;
+      const rect = imgEl.getBoundingClientRect();
+      const l = parseFloat(selEl.style.left);
+      const t = parseFloat(selEl.style.top);
+      const w = parseFloat(selEl.style.width);
+      const h = parseFloat(selEl.style.height);
+      selEl.style.display = 'none';
+
+      if (w < 6 || h < 6) return;
+
+      const key = images[current];
+      if (!masks[key]) masks[key] = [];
+      masks[key].push({
+        x: pct(l, rect.width),
+        y: pct(t, rect.height),
+        w: pct(w, rect.width),
+        h: pct(h, rect.height),
+      });
+      save();
+      refresh();
+    });
+
+    // ── Buttons ───────────────────────────────────────────
+    document.getElementById('btn-prev').addEventListener('click', () => load(current - 1));
+    document.getElementById('btn-next').addEventListener('click', () => load(current + 1));
+
+    document.getElementById('btn-jump').addEventListener('click', () => {
+      for (let i = 1; i <= images.length; i++) {
+        const idx = (current + i) % images.length;
+        if (!masks[images[idx]]) { load(idx); return; }
+      }
+      statusEl.textContent = '🎉 All images masked!';
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      if (!confirm('Clear ALL masks? This cannot be undone.')) return;
+      masks = {};
+      save();
+      refresh();
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      delete masks[images[current]];
+      save();
+      refresh();
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      navigator.clipboard.writeText(outputEl.value).catch(() => {
+        outputEl.select(); document.execCommand('copy');
+      });
+      statusEl.textContent = '✓ Copied to clipboard!';
+      setTimeout(refresh, 2000);
+    });
+
+    // ── Keyboard ──────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if (e.target === outputEl) return;
+      if (e.key === 'ArrowRight' || e.key === 'l') load(current + 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'h') load(current - 1);
+      else if (e.key === 'Backspace' || e.key === 'Delete') {
+        delete masks[images[current]];
+        save();
+        refresh();
+      }
+    });
+
+    // ── Helpers ───────────────────────────────────────────
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function pct(v, total) { return +((v / total) * 100).toFixed(2); }
+
+    load(0);
+  </script>
+</body>
+</html>
