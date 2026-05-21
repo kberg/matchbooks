@@ -10,7 +10,7 @@
     { t: 6,  blur: 4, points: 6 },
     { t: 9,  removeWrong: true, points: 4 },
     { t: 12, blur: 2, points: 2 },
-    { t: 15, timeout: true },
+    { t: 15, points: 0, timeout: true },
   ];
 
   const grades = [
@@ -144,7 +144,7 @@
       while (scheduleIdx < SCHEDULE.length && elapsed >= SCHEDULE[scheduleIdx].t) {
         const ev = SCHEDULE[scheduleIdx];
         if (ev.blur        !== undefined) setMaskBlur(ev.blur);
-        if (ev.points      !== undefined) { currentPoints = ev.points; timerPtsEl.textContent = ev.points; }
+        if (ev.points      !== undefined) { currentPoints = ev.points; timerPtsEl.textContent = ev.points || "no"; }
         if (ev.removeWrong)               removeWrongAnswer();
         if (ev.timeout)                   { clearInterval(timerInterval); timerInterval = null; handleTimeout(correct); }
         scheduleIdx++;
@@ -199,7 +199,7 @@
     state.results.push(hit);
     state.round++;
     scoreEl.textContent = state.score;
-    nextBtn.textContent = state.round >= ROUNDS ? "See Results →" : "Next Round →";
+    nextBtn.textContent = state.round >= ROUNDS ? "See Results →" : "Next →";
     nextBtn.classList.remove("hidden");
   }
 
@@ -219,7 +219,7 @@
     state.results.push(false);
     state.round++;
     scoreEl.textContent = state.score;
-    nextBtn.textContent = state.round >= ROUNDS ? "See Results →" : "Next Round →";
+    nextBtn.textContent = state.round >= ROUNDS ? "See Results →" : "Next →";
     nextBtn.classList.remove("hidden");
   }
 

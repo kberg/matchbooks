@@ -94,16 +94,16 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
 /* ── Style Bar ───────────────────────────────────────── */
 #style-bar {
   position: fixed;
-  top: 0; right: 0;
+  top: 36px; left: 0; right: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 6px 14px;
   background: var(--hud-bg);
   color: var(--hud-text);
   font-size: 0.78rem;
   z-index: 100;
-  border-bottom-left-radius: var(--radius);
 }
 .style-btn {
   background: transparent;
@@ -119,8 +119,9 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
 .style-btn.active, .style-btn:hover { opacity: 1; background: rgba(255,255,255,0.15); }
 
 /* ── Screens ─────────────────────────────────────────── */
-.screen { display: none; flex: 1; align-items: center; justify-content: center; padding: 60px 20px 20px; }
+.screen { display: none; flex: 1; align-items: center; justify-content: center; padding: 50px 20px 10px; }
 .screen.active { display: flex; }
+#screen-game { align-items: flex-start; padding-top: 92px; }
 
 /* ── Cards ───────────────────────────────────────────── */
 .card {
@@ -195,11 +196,11 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
+  gap: 12px;
+  flex-wrap: nowrap;
 }
 .hud-score, .hud-round { font-size: 0.9rem; white-space: nowrap; padding-bottom: 8px; }
-.progress-bar { flex: 1; height: 4px; background: var(--progress-bg); border-radius: 2px; min-width: 80px; margin-bottom: 8px; }
+.progress-bar { flex: 1; height: 4px; background: var(--progress-bg); border-radius: 2px; min-width: 40px; margin-bottom: 8px; }
 #progress-fill { height: 100%; background: var(--progress-fill); border-radius: 2px; transition: width 0.5s ease; width: 0%; }
 
 /* ── Game Area ───────────────────────────────────────── */
@@ -207,10 +208,9 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   width: 100%;
-  max-width: 600px;
-  padding-top: 20px;
+  max-width: 420px;
 }
 
 .matchbook-wrap {
@@ -218,18 +218,18 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
   border: 1px solid var(--card-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 16px;
+  padding: 10px;
   width: 100%;
 }
 #img-frame {
   position: relative;
   width: 100%;
+  overflow: hidden;
 }
 #matchbook-img {
   display: block;
   width: 100%;
   height: auto;
-  clip-path: inset(20%);
   border-radius: calc(var(--radius) - 2px);
 }
 .name-mask {
@@ -288,7 +288,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
   color: var(--text);
   font-family: var(--font-body);
   font-size: 0.95rem;
-  padding: 14px 12px;
+  padding: 9px 12px;
   cursor: pointer;
   text-align: center;
   transition: background 0.15s, border-color 0.15s, transform 0.1s, opacity 0.35s;
